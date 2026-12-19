@@ -2464,6 +2464,61 @@ body {
     .mode-inputs-row { grid-template-columns: 1fr; }
     .mode-buttons-row { flex-direction: column; }
 }
+
+/* Platform navigation and dashboard */
+body { background: #0b101b; background-attachment: scroll; padding: 24px clamp(14px, 3vw, 48px); }
+.platform-shell, .platform-dashboard, .platform-page { max-width: 1400px; margin: 0 auto; }
+.platform-shell { display: flex; align-items: center; gap: 26px; padding: 0 0 20px; border-bottom: 1px solid #273247; }
+.platform-brand { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; color: #f5f5ff; font-weight: 800; font-size: 1.35rem; letter-spacing: -.06em; }
+.platform-mark { width: 40px; height: 40px; display: grid; place-items: center; background: #7765e8; color: white; border-radius: 12px; font-family: Georgia, serif; font-size: 29px; }
+.platform-nav { display: flex; gap: 5px; align-items: center; overflow-x: auto; scrollbar-width: thin; padding: 3px; }
+.platform-nav button { white-space: nowrap; border: 0; color: #aab6cc; background: transparent; padding: 10px 12px; border-radius: 8px; font-size: .82rem; font-weight: 650; cursor: pointer; }
+.platform-nav button:hover, .platform-nav button[aria-current="page"] { color: #eeeaff; background: #282344; }
+.platform-nav button[aria-current="page"] { box-shadow: inset 0 0 0 1px #504582; }
+.platform-dashboard, .platform-page { padding-top: 30px; padding-bottom: 40px; }
+.platform-kicker { color: #aaa0fa; font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.platform-hero { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(230px, .7fr); align-items: center; gap: 24px; overflow: hidden; padding: clamp(24px, 4vw, 54px); border: 1px solid #34354f; border-radius: 22px; background: linear-gradient(115deg, #1c2239, #171c2e 70%); }
+.platform-hero h1 { font-size: clamp(2rem, 4.5vw, 4rem); line-height: 1.07; letter-spacing: -.055em; margin: 12px 0; color: #f7f6ff; }
+.platform-hero p, .platform-page p { color: #adb9ce; font-size: .98rem; line-height: 1.65; max-width: 610px; }
+.platform-primary { border: 0; background: #7765e8; color: white; border-radius: 10px; font-weight: 700; padding: 12px 18px; cursor: pointer; margin-top: 20px; }
+.platform-primary:hover { background: #8978f5; }
+.platform-board-art { width: min(100%, 260px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); justify-self: center; border: 5px solid #35364e; border-radius: 10px; overflow: hidden; box-shadow: 0 14px 36px #0a0c1880; transform: rotate(-5deg); }
+.platform-board-art span { display: grid; place-items: center; background: #8175b7; color: #f6efff; font: clamp(14px, 2.6vw, 36px)/1 Georgia, serif; }
+.platform-board-art span.dark { background: #49436f; }
+.platform-section { margin-top: 30px; }
+.platform-section h2, .platform-page h1 { color: #f0f3fc; font-size: 1.45rem; letter-spacing: -.035em; margin-bottom: 12px; }
+.platform-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.platform-section-head small, .platform-muted { color: #a2aec4; font-size: .82rem; line-height: 1.55; }
+.platform-quick-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.platform-card { border: 1px solid #293449; border-radius: 15px; background: #131c2b; padding: 18px; color: #edf1fb; text-align: left; }
+button.platform-card { cursor: pointer; transition: border-color .18s, background .18s; }
+button.platform-card:hover { background: #1b263a; border-color: #7668c9; }
+.platform-card-icon { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 16px; border-radius: 10px; background: #2a2847; color: #c1b6ff; font: 23px Georgia, serif; }
+.platform-card strong { display: block; font-size: .97rem; margin-bottom: 5px; }
+.platform-overview { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+.platform-empty { padding: 20px; min-height: 110px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.platform-workspace { margin-top: 20px !important; }
+.platform-workspace .header-brand h1 { background: none; -webkit-text-fill-color: #eef1fa; font-size: 1.1rem; }
+.platform-workspace .tabs { display: none; }
+[hidden] { display: none !important; }
+.platform-nav button:focus-visible, .platform-card:focus-visible, .platform-primary:focus-visible { outline: 2px solid #b5a7ff; outline-offset: 3px; }
+@media (max-width: 1000px) {
+ .platform-shell { align-items: flex-start; flex-direction: column; gap: 12px; }
+ .platform-nav { max-width: 100%; width: 100%; }
+ .platform-quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+ body { padding: 14px 12px; }
+ .platform-dashboard, .platform-page { padding-top: 18px; }
+ .platform-hero { grid-template-columns: 1fr; padding: 22px; }
+ .platform-board-art { width: 150px; }
+ .platform-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .platform-overview { grid-template-columns: 1fr; }
+ .platform-card { padding: 14px; }
+ .platform-workspace .header { flex-wrap: wrap; gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { button.platform-card { transition: none; } }
+
 </style>
 </head>
 <body>
@@ -2479,11 +2534,94 @@ body {
     </div>
 </div>
 
-<div class="container" id="mainContainer">
+
+<div class="platform-shell">
+  <div class="platform-brand"><span class="platform-mark" aria-hidden="true">♞</span>ChessCodes</div>
+  <button class="platform-primary" id="guestNav" style="margin:0" type="button" onclick="openGuestProfile()">Guest profile</button>
+  <nav class="platform-nav" aria-label="Main navigation">
+    <button data-page="dashboard" aria-current="page">Dashboard</button>
+    <button data-page="play">Play Chess</button>
+    <button data-page="coach">AI Coach</button>
+    <button data-page="customize">Board Customization</button>
+    <button data-page="computer">VS Computer</button>
+    <button data-page="training">Training</button>
+    <button data-page="puzzles">Puzzles</button>
+    <button data-page="tournaments">Tournaments</button>
+    <button data-page="leaderboards">Leaderboards</button>
+    <button data-page="chat">Chat</button>
+    <button data-page="academy">Chess Academy</button>
+  </nav>
+</div>
+<main class="platform-dashboard" id="platformDashboard">
+  <section class="platform-hero">
+    <div>
+      <div class="platform-kicker">Chess workspace</div>
+      <h1>Welcome to ChessCodes</h1>
+      <p>Play a match, sharpen your tactics, and explore the academy from one place.</p>
+      <p id="dashboardGuest" class="platform-muted">Guest play is available without registration.</p>
+      <button class="platform-primary" data-action="play">Open game workspace →</button>
+    </div>
+    <div class="platform-board-art" id="platformBoardArt" aria-hidden="true"></div>
+  </section>
+  <section class="platform-section">
+    <div class="platform-section-head"><h2>Quick play</h2><small>Choose a game or practice mode</small></div>
+    <div class="platform-quick-grid">
+      <button class="platform-card" data-action="computer"><span class="platform-card-icon">♟</span><strong>VS Computer</strong><span class="platform-muted">Choose a difficulty</span></button>
+      <button class="platform-card" data-action="local"><span class="platform-card-icon">♙</span><strong>Local two-player</strong><span class="platform-muted">Pass and play</span></button>
+      <button class="platform-card" data-action="online"><span class="platform-card-icon">♜</span><strong>Online multiplayer</strong><span class="platform-muted">Host or join a room</span></button>
+      <button class="platform-card" data-action="training"><span class="platform-card-icon">♗</span><strong>Training</strong><span class="platform-muted">Practice by category</span></button>
+      <button class="platform-card" data-action="puzzles"><span class="platform-card-icon">♞</span><strong>Solve a puzzle</strong><span class="platform-muted">Explore tactical positions</span></button>
+    </div>
+  </section>
+  <section class="platform-section">
+    <div class="platform-section-head"><h2>Player overview</h2></div>
+    <div class="platform-overview">
+      <div class="platform-card platform-empty"><strong>Recent games &amp; statistics</strong><span class="platform-muted" id="guestStats">Create a guest profile to view your game history.</span><div id="guestHistory" class="platform-muted"></div></div>
+      <div class="platform-card platform-empty"><strong>Training this visit</strong><span class="platform-muted" id="platformTrainingSummary">No puzzle attempts this visit.</span><span class="platform-muted">Session totals reset when the page reloads.</span></div>
+    </div>
+  </section>
+  <section class="platform-section">
+    <div class="platform-section-head"><h2>Tournaments</h2></div>
+    <div class="platform-card platform-empty"><strong>No tournament schedule available</strong><span class="platform-muted">Tournament registration and standings are coming soon.</span></div>
+  </section>
+</main>
+<dialog id="guestDialog" class="platform-card" style="width:min(460px,calc(100% - 24px));margin:auto">
+  <form id="guestForm">
+    <h2 id="guestTitle">Create guest profile</h2>
+    <p class="platform-muted">Your profile stays in this browser. Clearing cookies or changing devices may make it unrecoverable.</p>
+    <p id="guestId" class="platform-muted"></p>
+    <label for="guestName">Username</label>
+    <input id="guestName" minlength="3" maxlength="24" required autocomplete="nickname" style="width:100%;padding:10px;margin:8px 0 14px">
+    <label for="guestAvatar">Avatar</label>
+    <select id="guestAvatar" style="width:100%;padding:10px;margin:8px 0 14px">
+      <option value="knight">♞ Knight</option><option value="queen">♛ Queen</option>
+      <option value="rook">♜ Rook</option><option value="bishop">♝ Bishop</option><option value="king">♚ King</option>
+      <option value="fox">🦊 Fox</option><option value="owl">🦉 Owl</option><option value="wolf">🐺 Wolf</option>
+      <option value="lion">🦁 Lion</option><option value="panda">🐼 Panda</option>
+    </select>
+    <label for="guestAccent">Accent</label>
+    <select id="guestAccent" style="width:100%;padding:10px;margin:8px 0 14px">
+      <option value="violet">Violet</option><option value="blue">Blue</option><option value="teal">Teal</option>
+      <option value="amber">Amber</option><option value="rose">Rose</option><option value="slate">Slate</option>
+    </select>
+    <div class="platform-card" id="guestPreview" aria-live="polite"></div>
+    <p id="guestError" role="alert" style="color:#fca5a5"></p>
+    <button class="platform-primary" type="submit">Save profile</button>
+    <button class="platform-primary" type="button" onclick="document.getElementById('guestDialog').close()">Cancel</button>
+    <button class="platform-primary" type="button" id="newGuestBtn" hidden onclick="openGuestProfile(true)">New guest profile</button>
+  </form>
+</dialog>
+<section class="platform-page" id="platformInfo" hidden>
+  <div class="platform-kicker">ChessCodes</div>
+  <h1 id="platformInfoTitle"></h1>
+  <div class="platform-card platform-empty"><strong id="platformInfoHeading"></strong><span class="platform-muted" id="platformInfoText"></span></div>
+</section>
+
+<div class="container platform-workspace" id="mainContainer" hidden>
     <div class="header">
         <div class="header-brand">
-            <h1>GRAVITY CHESS</h1>
-            <p>Real-time chess room, AI practice, tactical training & Chess Master knowledge system</p>
+            <h1>Game workspace</h1>
+            <p>Board and tools</p>
         </div>
         <div style="display: flex; gap: 12px; align-items: center;">
             <button class="panel-toggle-btn" id="panelToggleBtn" onclick="toggleSidePanel()">◧ Focus Mode (Hide Panel)</button>
@@ -3161,6 +3299,83 @@ body {
 </div>
 
 <script>
+
+// Platform navigation uses the existing game and study views.
+const visitTraining = {correct: 0, wrong: 0, completed: 0};
+function updatePlatformTraining() {
+  const summary = document.getElementById('platformTrainingSummary');
+  const attempts = visitTraining.correct + visitTraining.wrong;
+  if (!summary) return;
+  summary.textContent = attempts
+    ? `${visitTraining.correct} solved · ${Math.round(100 * visitTraining.correct / attempts)}% accuracy · ${visitTraining.completed} ${visitTraining.completed === 1 ? 'session' : 'sessions'} ended`
+    : 'No puzzle attempts this visit.';
+}
+const platformTabs = {
+  play: 'gameTab', coach: 'coachTab', customize: 'customizationTab',
+  computer: 'computerTab', training: 'trainingTab', puzzles: 'trainingTab',
+  chat: 'chatTab', academy: 'masterTab'
+};
+function openPlatformPage(page) {
+  const dashboard = document.getElementById('platformDashboard');
+  const info = document.getElementById('platformInfo');
+  const workspace = document.getElementById('mainContainer');
+  dashboard.hidden = page !== 'dashboard';
+  if (page === 'dashboard' && typeof refreshGuest === 'function') refreshGuest().catch(() => {
+    document.getElementById('guestStats').textContent = 'Profile storage is unavailable. Please try again later.';
+  });
+  info.hidden = !['tournaments', 'leaderboards'].includes(page);
+  workspace.hidden = !platformTabs[page] && !['local', 'online'].includes(page);
+  document.querySelectorAll('.platform-nav button').forEach(button => {
+    if (button.dataset.page === (['local', 'online'].includes(page) ? 'play' : page)) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  if (!info.hidden) {
+    const tournament = page === 'tournaments';
+    document.getElementById('platformInfoTitle').textContent = tournament ? 'Tournaments' : 'Leaderboards';
+    document.getElementById('platformInfoHeading').textContent = tournament ? 'Tournament play is coming soon' : 'Leaderboard is coming soon';
+    document.getElementById('platformInfoText').textContent = tournament
+      ? 'Scheduling, registration, matches and standings are not available yet.'
+      : 'Rankings will appear when persistent player ratings and verified game results are available.';
+  }
+  if (platformTabs[page] || page === 'local' || page === 'online') {
+    const tab = platformTabs[page] || 'gameTab';
+    showTab(tab);
+    document.getElementById('mainContainer').classList.remove('panel-collapsed');
+    if (page === 'local') startLocalMatch();
+    if (page === 'online') {
+      const card = document.querySelector('.card-online');
+      if (card) requestAnimationFrame(() => card.scrollIntoView({block: 'center', behavior: 'smooth'}));
+    }
+  }
+  if (page !== 'online') window.scrollTo({top: 0, behavior: 'auto'});
+}
+document.querySelectorAll('.platform-nav button, [data-action]').forEach(button => {
+  button.addEventListener('click', () => openPlatformPage(button.dataset.page || button.dataset.action));
+});
+const art = document.getElementById('platformBoardArt');
+const artPieces = {0:'♜', 1:'♞', 2:'♝', 3:'♛', 4:'♚', 5:'♝', 6:'♞', 7:'♜',
+  8:'♟',9:'♟',10:'♟',11:'♟',12:'♟',13:'♟',14:'♟',15:'♟',
+  48:'♙',49:'♙',50:'♙',51:'♙',52:'♙',53:'♙',54:'♙',55:'♙',
+  56:'♖',57:'♘',58:'♗',59:'♕',60:'♔',61:'♗',62:'♘',63:'♖'};
+for (let i = 0; i < 64; i++) {
+  const square = document.createElement('span');
+  if ((Math.floor(i / 8) + i % 8) % 2) square.className = 'dark';
+  square.textContent = artPieces[i] || '';
+  art.appendChild(square);
+}
+
+function createRuleState(fen = null) {
+    const fields = fen ? fen.split(' ') : [];
+    const rights = fen ? (fields[2] || '-') : 'KQkq';
+    const ep = fields[3] && /^[a-h][36]$/.test(fields[3]) ? {
+        row: 8 - Number(fields[3][1]),
+        col: 'abcdefgh'.indexOf(fields[3][0])
+    } : null;
+    return { whiteK: rights.includes('K'), whiteQ: rights.includes('Q'),
+        blackK: rights.includes('k'), blackQ: rights.includes('q'), ep };
+}
+
+let ruleState = createRuleState();
 let board = [];
 let turn = 'white';
 let selected = null;
@@ -3236,7 +3451,7 @@ const ONLINE_POLL_INTERVAL = 900;
 
 async function onlineRequest(route, params = {}) {
     const query = new URLSearchParams(params);
-    const response = await fetch(`${server}/${route}?${query.toString()}`, { cache: 'no-store' });
+    const response = await fetch(`${server}/${route}?${query.toString()}`, { cache: 'no-store', headers: {'X-ChessCodes': '1'} });
     const body = await response.text();
     if (!response.ok) {
         throw new Error(body || `Request failed (${response.status})`);
@@ -3262,6 +3477,7 @@ function updateOnlineConnection(text, state = 'connected') {
 }
 
 async function createGame() {
+    if (!currentGuest) { openGuestProfile(); return; }
     if (onlineRoomActionPending) return;
     onlineRoomActionPending = true;
     setRoomButtonsDisabled(true);
@@ -3285,6 +3501,7 @@ async function createGame() {
 }
 
 async function joinGame() {
+    if (!currentGuest) { openGuestProfile(); return; }
     if (onlineRoomActionPending) return;
     onlineRoomActionPending = true;
     setRoomButtonsDisabled(true);
@@ -3318,7 +3535,7 @@ async function joinGame() {
         }
 
         const assignedColor = role === 'white' ? 'white' : 'black';
-        const assignedPlayerId = assignedColor === 'black' ? role.slice('black:'.length) : playerName;
+        const assignedPlayerId = assignedColor === 'black' ? role.slice('black:'.length) : currentGuest.id;
         document.getElementById('gameId').value = roomId;
         startOnlineSession(roomId, assignedPlayerId, assignedColor, playerName);
     } catch (error) {
@@ -3416,6 +3633,17 @@ function startOnlineSession(roomId, playerId, color, displayName, spectatorMode 
     poll = setInterval(() => pollOnlineGame(sessionId), ONLINE_POLL_INTERVAL);
 }
 
+function parseRoomMove(value) {
+    const parts = value.split(',');
+    const coords = parts.slice(0, 4).map(Number);
+    const promotion = parts[4] || null;
+    if (parts.length < 4 || parts.length > 5 || coords.some(v => !Number.isInteger(v) || v < 0 || v > 7)
+        || promotion && !['queen', 'rook', 'bishop', 'knight'].includes(promotion)) {
+        throw new Error('The room returned an invalid move.');
+    }
+    return { coords, promotion };
+}
+
 function decodeServerBoard(serverBoard) {
     const pieceTypes = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
     return serverBoard.map(row => row.map(code => {
@@ -3426,6 +3654,7 @@ function decodeServerBoard(serverBoard) {
 }
 
 function resetOnlinePosition(state) {
+    ruleState = createRuleState();
     const moves = state.moves ? state.moves.split(';').filter(Boolean) : [];
     turn = 'white';
     selected = null;
@@ -3454,14 +3683,11 @@ function resetOnlinePosition(state) {
     } else {
         loadPuzzlePosition('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
         for (const move of moves) {
-            const coords = move.split(',').map(Number);
-            if (coords.length !== 4 || coords.some(value => !Number.isInteger(value) || value < 0 || value > 7)) {
-                throw new Error('The room returned an invalid move.');
-            }
+            const { coords, promotion: recordedPromotion } = parseRoomMove(move);
             const [fromRow, fromCol, toRow, toCol] = coords;
             const movingPiece = board[fromRow][fromCol];
             if (!movingPiece) throw new Error('The room state is out of sync.');
-            const promotion = movingPiece.type === 'pawn' && (toRow === 0 || toRow === 7) ? 'queen' : null;
+            const promotion = recordedPromotion || (movingPiece.type === 'pawn' && (toRow === 0 || toRow === 7) ? 'queen' : null);
             applyingOnlineMove = true;
             try {
                 makeMove(fromRow, fromCol, toRow, toCol, promotion);
@@ -3483,14 +3709,11 @@ function applyOnlineState(state) {
     if (!onlinePositionInitialized || moves.length < onlineMoveCount) resetOnlinePosition(state);
 
     for (let index = onlineMoveCount; index < moves.length; index++) {
-        const coords = moves[index].split(',').map(Number);
-        if (coords.length !== 4 || coords.some(value => !Number.isInteger(value) || value < 0 || value > 7)) {
-            throw new Error('The room returned an invalid move.');
-        }
+        const { coords, promotion: recordedPromotion } = parseRoomMove(moves[index]);
         const [fromRow, fromCol, toRow, toCol] = coords;
         const movingPiece = board[fromRow][fromCol];
         if (!movingPiece) throw new Error('The room state is out of sync.');
-        const promotion = movingPiece.type === 'pawn' && (toRow === 0 || toRow === 7) ? 'queen' : null;
+        const promotion = recordedPromotion || (movingPiece.type === 'pawn' && (toRow === 0 || toRow === 7) ? 'queen' : null);
         applyingOnlineMove = true;
         try {
             makeMove(fromRow, fromCol, toRow, toCol, promotion);
@@ -3508,7 +3731,7 @@ function applyOnlineState(state) {
     const chats = Array.isArray(state.chats) ? state.chats : [];
     for (let index = onlineChatCount; index < chats.length; index++) {
         const chat = chats[index];
-        const type = chat.sender === onlinePlayerId && !spectating ? 'you' : (chat.sender === 'System' ? 'system' : 'opponent');
+        const type = chat.sender === currentGuest?.username && !spectating ? 'you' : (chat.sender === 'System' ? 'system' : 'opponent');
         addChatMessage(chat.sender, chat.message, type);
     }
     onlineChatCount = chats.length;
@@ -3519,7 +3742,7 @@ function applyOnlineState(state) {
     drawBoard();
 
     if (state.gameEnded && !ended) {
-        const winner = state.winner ? `${state.winner.toUpperCase()} wins` : 'Game over';
+        const winner = state.winner === 'draw' ? 'STALEMATE - DRAW!' : state.winner ? `${state.winner.toUpperCase()} wins` : 'Game over';
         endGame(winner);
         stopOnlinePolling();
     } else if (!ended) {
@@ -3561,7 +3784,8 @@ async function submitOnlineMove(fromRow, fromCol, toRow, toCol, promotionPiece) 
         const response = await onlineRequest('sendMove', {
             gameId,
             playerId: onlinePlayerId,
-            move: `${fromRow},${fromCol},${toRow},${toCol}`
+            move: `${fromRow},${fromCol},${toRow},${toCol}`,
+            promotion: promotionPiece || 'queen'
         });
         if (response.trim() !== 'OK') throw new Error(response || 'Move was rejected.');
         if (sessionId !== onlineSessionId || !online) return;
@@ -3723,23 +3947,19 @@ function findBestEngineMove(targetBoard, color) {
     let bestScore = color === 'white' ? -999999 : 999999;
     
     for (const m of moves) {
-        const origPiece = targetBoard[m.from.row][m.from.col];
-        const captured = targetBoard[m.to.row][m.to.col];
-        
-        targetBoard[m.to.row][m.to.col] = origPiece;
-        targetBoard[m.from.row][m.from.col] = null;
-        
-        let score = 0;
-        const opponentColor = color === 'white' ? 'black' : 'white';
-        if (checkmate(opponentColor)) {
-            score = color === 'white' ? 100000 : -100000;
-        } else {
-            score = evaluateBoardState(targetBoard);
+        const originalBoard = board;
+        const originalState = ruleState;
+        let score;
+        try {
+            board = targetBoard.map(rank => rank.slice());
+            ruleState = applyRuleMove(board, originalState, m.from.row, m.from.col, m.to.row, m.to.col);
+            const opponentColor = color === 'white' ? 'black' : 'white';
+            score = checkmate(opponentColor) ? (color === 'white' ? 100000 : -100000) : evaluateBoardState(board);
+        } finally {
+            board = originalBoard;
+            ruleState = originalState;
         }
-        
-        targetBoard[m.from.row][m.from.col] = origPiece;
-        targetBoard[m.to.row][m.to.col] = captured;
-        
+
         if (color === 'white') {
             if (score > bestScore) {
                 bestScore = score;
@@ -4313,6 +4533,16 @@ function triggerInvalidAttempt(r, c) {
 }
 
 function showTab(tabId) {
+    if (!document.getElementById('mainContainer').hidden) {
+        const current = document.querySelector('.platform-nav button[aria-current="page"]');
+        if (!current || platformTabs[current.dataset.page] !== tabId) {
+            const page = Object.keys(platformTabs).find(key => platformTabs[key] === tabId);
+            if (page) document.querySelectorAll('.platform-nav button').forEach(button => {
+                if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
+                else button.removeAttribute('aria-current');
+            });
+        }
+    }
     document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     
@@ -4400,6 +4630,7 @@ function initBoard(keepModes = false) {
     setPieceSet(pieceSet);
     setPieceStyle(pieceStyle);
 
+    ruleState = createRuleState(gameVariant === '960' ? ' - - -' : null);
     turn = 'white';
     selected = null;
     possibleMoves = [];
@@ -4733,10 +4964,6 @@ function clickCell(row, col) {
             // Check for Pawn Promotion
             const movingPiece = board[selected.row][selected.col];
             if (movingPiece.type === 'pawn' && (row === 0 || row === 7)) {
-                if (online) {
-                    makeMove(selected.row, selected.col, row, col, 'queen');
-                    return;
-                }
                 pendingPromotionMove = { r1: selected.row, c1: selected.col, r2: row, c2: col };
                 showPromotionModal(movingPiece.color);
                 return;
@@ -4814,14 +5041,17 @@ function makeMove(r1, c1, r2, c2, promotionPiece = null) {
             whiteCaptured: [...whiteCaptured],
             blackCaptured: [...blackCaptured],
             lastMoveFrom: lastMoveFrom,
-            lastMoveTo: lastMoveTo
+            lastMoveTo: lastMoveTo,
+            ruleState: structuredClone(ruleState)
         });
     }
     
     lastMove = Date.now();
     
     let piece = board[r1][c1];
-    const capturedPiece = board[r2][c2];
+    const isEnPassant = piece.type === 'pawn' && c1 !== c2 && !board[r2][c2]
+        && ruleState.ep && ruleState.ep.row === r2 && ruleState.ep.col === c2;
+    const capturedPiece = isEnPassant ? board[r1][c2] : board[r2][c2];
     
     if (promotionPiece) {
         piece = { type: promotionPiece, color: piece.color };
@@ -4842,8 +5072,7 @@ function makeMove(r1, c1, r2, c2, promotionPiece = null) {
     const bestEngineMove = findBestEngineMove(board, turn);
     const moverTurn = turn;
     
-    board[r2][c2] = piece;
-    board[r1][c1] = null;
+    ruleState = applyRuleMove(board, ruleState, r1, c1, r2, c2, promotionPiece);
     
     // Analyze move with AI Coach
     const moveAnalysis = classifyPlayerMove(r1, c1, r2, c2, piece, capturedPiece, evalBefore, evaluateBoardState(board), bestEngineMove, moverTurn, promotionPiece);
@@ -5073,22 +5302,55 @@ function attacked(row, col, byColor) {
     return false;
 }
 
+function applyRuleMove(position, state, r1, c1, r2, c2, promotion = null) {
+    const piece = position[r1][c1];
+    const captured = position[r2][c2];
+    const next = { ...state, ep: null };
+    const revokeRook = (color, row, col) => {
+        const home = color === 'white' ? 7 : 0;
+        if (row === home && col === 0) next[color + 'Q'] = false;
+        if (row === home && col === 7) next[color + 'K'] = false;
+    };
+    if (piece.type === 'king') {
+        next[piece.color + 'K'] = false;
+        next[piece.color + 'Q'] = false;
+        if (r1 === r2 && Math.abs(c2 - c1) === 2) {
+            const rookCol = c2 > c1 ? 7 : 0;
+            const rookTarget = c2 > c1 ? c2 - 1 : c2 + 1;
+            position[r2][rookTarget] = position[r1][rookCol];
+            position[r1][rookCol] = null;
+        }
+    }
+    if (piece.type === 'rook') revokeRook(piece.color, r1, c1);
+    if (captured && captured.type === 'rook') revokeRook(captured.color, r2, c2);
+    if (piece.type === 'pawn') {
+        if (c1 !== c2 && !captured && state.ep && state.ep.row === r2 && state.ep.col === c2) {
+            position[r1][c2] = null;
+        }
+        if (Math.abs(r2 - r1) === 2) next.ep = { row: (r1 + r2) / 2, col: c1 };
+    }
+    position[r2][c2] = promotion ? { type: promotion, color: piece.color } : piece;
+    position[r1][c1] = null;
+    return next;
+}
+
 function getMoves(row, col) {
     const p = board[row][col];
+    if (!p) return [];
     const all = pieceMoves(row, col);
     const legal = [];
-    
-    for (const move of all) {
-        const orig = board[row][col];
-        const targ = board[move.row][move.col];
-        board[move.row][move.col] = orig;
-        board[row][col] = null;
-        
-        const check = kingInCheck(p.color);
-        board[row][col] = orig;
-        board[move.row][move.col] = targ;
-        
-        if (!check) legal.push(move);
+    const originalBoard = board;
+    const originalState = ruleState;
+    try {
+        for (const move of all) {
+            if (originalBoard[move.row][move.col]?.type === 'king') continue;
+            board = originalBoard.map(rank => rank.slice());
+            ruleState = applyRuleMove(board, originalState, row, col, move.row, move.col);
+            if (!kingInCheck(p.color)) legal.push(move);
+        }
+    } finally {
+        board = originalBoard;
+        ruleState = originalState;
     }
     return legal;
 }
@@ -5112,18 +5374,18 @@ function pawnMoves(row, col, color, attackOnly = false) {
     const moves = [];
     const dir = color === 'white' ? -1 : 1;
     const start = color === 'white' ? 6 : 1;
-    
-    if (!attackOnly) {
-        if (inBounds(row + dir, col) && !board[row + dir][col]) {
-            moves.push({row: row + dir, col});
-            if (row === start && !board[row + 2 * dir][col]) moves.push({row: row + 2 * dir, col});
-        }
+    if (!attackOnly && inBounds(row + dir, col) && !board[row + dir][col]) {
+        moves.push({ row: row + dir, col });
+        if (row === start && !board[row + 2 * dir][col]) moves.push({ row: row + 2 * dir, col });
     }
-    
     for (const offset of [-1, 1]) {
         const nr = row + dir, nc = col + offset;
-        if (inBounds(nr, nc) && board[nr][nc] && board[nr][nc].color !== color) {
-            moves.push({row: nr, col: nc});
+        if (!inBounds(nr, nc)) continue;
+        if (attackOnly || (board[nr][nc] && board[nr][nc].color !== color)) {
+            moves.push({ row: nr, col: nc });
+        } else if (!board[nr][nc] && ruleState.ep && ruleState.ep.row === nr && ruleState.ep.col === nc) {
+            const victim = board[row][nc];
+            if (victim && victim.type === 'pawn' && victim.color !== color) moves.push({ row: nr, col: nc });
         }
     }
     return moves;
@@ -5164,8 +5426,29 @@ function kingMoves(row, col, color, attackOnly = false) {
             if (dr === 0 && dc === 0) continue;
             const nr = row + dr, nc = col + dc;
             if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc].color !== color)) {
-                if (attackOnly || !attacked(nr, nc, color === 'white' ? 'black' : 'white')) moves.push({row: nr, col: nc});
+                if (attackOnly || !attacked(nr, nc, color === 'white' ? 'black' : 'white')) moves.push({ row: nr, col: nc });
             }
+        }
+    }
+    const home = color === 'white' ? 7 : 0;
+    const enemy = color === 'white' ? 'black' : 'white';
+    if (!attackOnly && row === home && col === 4 && !kingInCheck(color)) {
+        for (const side of ['K', 'Q']) {
+            if (!ruleState[color + side]) continue;
+            const rookCol = side === 'K' ? 7 : 0;
+            const step = side === 'K' ? 1 : -1;
+            const rook = board[home][rookCol];
+            if (!rook || rook.type !== 'rook' || rook.color !== color) continue;
+            let clear = true;
+            for (let c = col + step; c !== rookCol; c += step) if (board[home][c]) clear = false;
+            if (!clear) continue;
+            const king = board[row][col];
+            board[row][col] = null;
+            board[row][col + step] = king;
+            const crossesAttack = attacked(row, col + step, enemy);
+            board[row][col + step] = null;
+            board[row][col] = king;
+            if (!crossesAttack) moves.push({ row, col: col + 2 * step });
         }
     }
     return moves;
@@ -5187,12 +5470,16 @@ function getAllMoves(color) {
 }
 
 function simulateMoveCheckmate(move, color) {
-    const orig = JSON.parse(JSON.stringify(board));
-    board[move.to.row][move.to.col] = move.piece;
-    board[move.from.row][move.from.col] = null;
-    const mate = checkmate(color === 'white' ? 'black' : 'white');
-    board = orig;
-    return mate;
+    const originalBoard = board;
+    const originalState = ruleState;
+    try {
+        board = board.map(rank => rank.slice());
+        ruleState = applyRuleMove(board, originalState, move.from.row, move.from.col, move.to.row, move.to.col);
+        return checkmate(color === 'white' ? 'black' : 'white');
+    } finally {
+        board = originalBoard;
+        ruleState = originalState;
+    }
 }
 
 function updateInfo() {
@@ -5422,6 +5709,7 @@ function undoMove() {
         blackCaptured = prev.blackCaptured || [];
         lastMoveFrom = prev.lastMoveFrom;
         lastMoveTo = prev.lastMoveTo;
+        ruleState = prev.ruleState || createRuleState();
 
         drawBoard();
         updateInfo();
@@ -5515,6 +5803,7 @@ function nextPuzzle() {
 }
 
 function loadPuzzlePosition(fen) {
+    ruleState = createRuleState(fen);
     const rows = fen.split(' ')[0].split('/');
     board = Array(8).fill().map(() => Array(8).fill(null));
     for (let r = 0; r < 8; r++) {
@@ -5543,6 +5832,7 @@ function checkTrainingMove(r1, c1, r2, c2) {
     const moveNotation = getNotation(r1, c1) + getNotation(r2, c2);
     if (trainingPuzzle.solution.includes(moveNotation)) {
         trainingCorrectMoves++; trainingScore += 10;
+        visitTraining.correct++; updatePlatformTraining();
         document.getElementById('trainingCorrect').textContent = trainingCorrectMoves;
         document.getElementById('trainingScore').textContent = trainingScore;
         document.getElementById('trainingStatus').textContent = "Correct! Outstanding move!";
@@ -5551,6 +5841,7 @@ function checkTrainingMove(r1, c1, r2, c2) {
         return true;
     } else {
         trainingWrongMoves++;
+        visitTraining.wrong++; updatePlatformTraining();
         document.getElementById('trainingWrong').textContent = trainingWrongMoves;
         document.getElementById('trainingStatus').textContent = "Incorrect. Try again!";
         if (soundEnabled) playSound('wrong');
@@ -5559,6 +5850,9 @@ function checkTrainingMove(r1, c1, r2, c2) {
 }
 
 function endTraining() {
+    if (trainingMode && trainingCorrectMoves + trainingWrongMoves > 0) {
+        visitTraining.completed++; updatePlatformTraining();
+    }
     trainingMode = false;
     initBoard(false);
     showTab('trainingTab');
@@ -5867,6 +6161,98 @@ function loadDetailPositionToBoard() {
     showTab('gameTab');
     showMsg(`Loaded "${selectedMasterTopic.title}" example on board!`);
 }
+
+let currentGuest = null;
+let creatingNewGuest = false;
+const guestIcons = {knight:'♞', queen:'♛', rook:'♜', bishop:'♝', king:'♚', fox:'🦊', owl:'🦉', wolf:'🐺', lion:'🦁', panda:'🐼'};
+const guestColors = {violet:'#7765e8', blue:'#3979d6', teal:'#168578', amber:'#a86c16', rose:'#bd4772', slate:'#52647c'};
+
+async function guestRequest(path, options = {}) {
+    const response = await fetch(`${server}${path}`, {
+        credentials: 'same-origin', cache: 'no-store',
+        ...options, headers: {'X-ChessCodes': '1', ...(options.headers || {})}
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Request failed');
+    return data;
+}
+
+function updateGuestPreview() {
+    const name = document.getElementById('guestName').value.trim() || 'Guest';
+    const avatar = document.getElementById('guestAvatar').value;
+    const accent = document.getElementById('guestAccent').value;
+    const preview = document.getElementById('guestPreview');
+    preview.textContent = `${guestIcons[avatar]}  ${name}`;
+    preview.style.borderColor = guestColors[accent];
+}
+
+function openGuestProfile(newProfile = false) {
+    creatingNewGuest = newProfile;
+    const editing = currentGuest && !newProfile;
+    document.getElementById('guestTitle').textContent = editing ? 'Edit guest profile' : 'Create guest profile';
+    document.getElementById('guestId').textContent = editing ? `Player ID · ${currentGuest.id}`
+        : newProfile ? 'Saving a new profile replaces the session in this browser.' : '';
+    document.getElementById('guestName').value = editing ? currentGuest.username : '';
+    document.getElementById('guestAvatar').value = editing ? currentGuest.avatar : 'knight';
+    document.getElementById('guestAccent').value = editing ? currentGuest.accent : 'violet';
+    document.getElementById('guestError').textContent = '';
+    document.getElementById('newGuestBtn').hidden = !editing;
+    updateGuestPreview();
+    const dialog = document.getElementById('guestDialog');
+    if (!dialog.open) dialog.showModal();
+}
+
+async function refreshGuest() {
+    const data = await guestRequest('/api/guest');
+    currentGuest = data.player;
+    const nav = document.getElementById('guestNav');
+    nav.textContent = currentGuest ? `${guestIcons[currentGuest.avatar]} ${currentGuest.username}` : 'Guest profile';
+    document.getElementById('dashboardGuest').textContent = currentGuest
+        ? `${guestIcons[currentGuest.avatar]} ${currentGuest.username} · ${currentGuest.id}`
+        : 'Guest play is available without registration.';
+    if (currentGuest) {
+        nav.style.background = guestColors[currentGuest.accent];
+        document.getElementById('playerName').value = currentGuest.username;
+        const [stats, history] = await Promise.all([guestRequest('/api/stats'), guestRequest('/api/history')]);
+        const total = stats.wins + stats.losses + stats.draws;
+        document.getElementById('guestStats').textContent =
+            `${total} games · ${stats.wins} wins · ${stats.losses} losses · ${stats.draws} draws`;
+        const list = document.getElementById('guestHistory');
+        list.replaceChildren();
+        for (const game of history.games) {
+            const item = document.createElement('p');
+            item.textContent = `${game.result} vs ${game.opponent} · ${game.mode} · ${new Date(game.completedAt).toLocaleDateString()}`;
+            list.appendChild(item);
+        }
+    } else {
+        document.getElementById('guestStats').textContent = 'Create a guest profile to view your game history.';
+        document.getElementById('guestHistory').replaceChildren();
+    }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    for (const id of ['guestName', 'guestAvatar', 'guestAccent'])
+        document.getElementById(id).addEventListener('input', updateGuestPreview);
+    document.getElementById('guestForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const fields = new URLSearchParams({
+            username: document.getElementById('guestName').value.trim(),
+            avatar: document.getElementById('guestAvatar').value,
+            accent: document.getElementById('guestAccent').value,
+            newProfile: String(creatingNewGuest)
+        });
+        try {
+            await guestRequest('/api/guest', {method: currentGuest && !creatingNewGuest ? 'PUT' : 'POST', body: fields});
+            document.getElementById('guestDialog').close();
+            await refreshGuest();
+        } catch (error) {
+            document.getElementById('guestError').textContent = error.message;
+        }
+    });
+    refreshGuest().catch(() => {
+        document.getElementById('guestStats').textContent = 'Profile storage is unavailable. Please try again later.';
+    });
+});
 
 window.addEventListener('DOMContentLoaded', () => {
     initBoard(false);

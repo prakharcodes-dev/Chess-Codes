@@ -137,7 +137,7 @@ You can run this project using any of the following convenient methods:
 ### Option 1: Run the Java backend
 
 #### Prerequisites:
-* **Java Development Kit (JDK 17 or higher)** installed on your machine (`javac -version`).
+* **Java Development Kit (JDK 17 or higher)** and **Maven** installed.
 
 #### Steps:
 1. Open your terminal (PowerShell, Command Prompt, or Bash) in the project root directory:
@@ -145,17 +145,17 @@ You can run this project using any of the following convenient methods:
    cd d:\CHESS
    ```
 
-2. Compile the Java backend:
+2. Build the backend and copy its dependencies:
    ```bash
-   javac backend/src/ChessServe.java
+   mvn -f backend/pom.xml package dependency:copy-dependencies
    ```
 
 3. Launch the server:
    ```bash
-   java -cp backend/src ChessServe
+   java -cp "backend/target/classes;backend/target/dependency/*" ChessServe
    ```
 
-Multiplayer room state is held in backend memory and is cleared when the backend stops.
+On macOS or Linux, use `:` instead of `;` in the classpath. Local profiles and completed games are stored in `data/chesscodes.mv.db`. Active rooms are cleared when the backend stops. See [Phase 1 storage and tests](docs/phase-1.md) for PostgreSQL configuration.
 
 4. Open the browser and visit:
    ```text
@@ -218,7 +218,7 @@ Once the server is running, you can test the backend endpoints directly:
   ```
   Or launch on a different port:
   ```powershell
-  $env:PORT=9091; java -cp backend/src ChessServe
+  $env:PORT=9091; java -cp "backend/target/classes;backend/target/dependency/*" ChessServe
   ```
 
 ---
