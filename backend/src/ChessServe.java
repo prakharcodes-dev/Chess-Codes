@@ -3,13 +3,56 @@ import java.io.*;
 import java.net.InetSocketAddress;
 import java.util.*;
 import java.util.concurrent.*;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ChessServe {
+    static PlayerStore store;
+    static PlayerApi playerApi;
+
+    static boolean authorizeRoom(HttpExchange exchange, boolean matchPlayer) throws IOException {
+        if (!"1".equals(exchange.getRequestHeaders().getFirst("X-ChessCodes"))) {
+            PlayerApi.respond(exchange, 403, "{\"error\":\"Request header required\"}");
+            return false;
+        }
+        try {
+            PlayerStore.Player player = playerApi.current(exchange);
+            if (player == null) {
+                PlayerApi.respond(exchange, 401, "{\"error\":\"Guest profile required\"}");
+                return false;
+            }
+            if (matchPlayer) {
+                String requested = parseQuery(exchange.getRequestURI().getQuery()).get("playerId");
+                if (!player.id().equals(requested)) {
+                    PlayerApi.respond(exchange, 403, "{\"error\":\"Player mismatch\"}");
+                    return false;
+                }
+            }
+            exchange.setAttribute("player", player);
+            return true;
+        } catch (java.sql.SQLException e) {
+            PlayerApi.respond(exchange, 503, "{\"error\":\"Storage unavailable\"}");
+            return false;
+        }
+    }
+
+    static void persistGame(Game game) throws java.sql.SQLException {
+        if (!game.ended || !game.started || game.persisted || game.moves.isEmpty() || game.winner == null) return;
+        String result = game.winner.equals("white") ? "white_win" : game.winner.equals("black") ? "black_win" : "draw";
+        store.complete(game.recordId, game.whitePlayer, game.blackPlayer, game.whiteName, game.blackName,
+            game.startedAt, result, game.reason, new ArrayList<>(game.moves));
+        game.persisted = true;
+    }
     
     static class Game {
         String whitePlayer = null;
         String blackPlayer = null;
+        String whiteName = "";
+        String blackName = "";
+        String recordId = UUID.randomUUID().toString();
+        String startedAt;
+        String reason;
+        boolean persisted;
         volatile String currentTurn = "white";
         List<String> moves = Collections.synchronizedList(new ArrayList<>());
         volatile long whiteTime = 600000;
@@ -20,10 +63,12 @@ public class ChessServe {
         volatile String winner = null;
         volatile int moveVersion = 0;
         String[][] boardState = null;
+        final ChessRules rules = new ChessRules();
         volatile String cachedStateJson = null;
         volatile long cacheTimestamp = 0;
         volatile String gameId;
         List<String> chats = Collections.synchronizedList(new ArrayList<>());
+        private static final int MAX_CHAT_MESSAGES = 200;
         
         // Synchronized room options
         volatile String gameVariant = "standard";
@@ -43,6 +88,7 @@ public class ChessServe {
         private static final int MAX_GAMES = 1000;
         
         public static Game getGame(String gameId) {
+            if (gameId == null || gameId.isBlank()) return null;
             lastAccess.put(gameId, System.currentTimeMillis());
             return activeGames.get(gameId);
         }
@@ -93,6 +139,18 @@ public class ChessServe {
     
 
     public static void main(String[] args) throws Exception {
+        String database = System.getenv("DATABASE_URL");
+        if (database == null || database.isBlank()) {
+            if (System.getenv("RENDER") != null) throw new IllegalStateException("DATABASE_URL is required on Render");
+            database = "jdbc:h2:./data/chesscodes";
+        }
+        try {
+            store = new PlayerStore(database, java.nio.file.Path.of("backend/migrations"));
+        } catch (Exception e) {
+            throw new IllegalStateException("Database initialization failed. Check DATABASE_URL and migrations.");
+        }
+        boolean secure = System.getenv("RENDER") != null || "true".equalsIgnoreCase(System.getenv("COOKIE_SECURE"));
+        playerApi = new PlayerApi(store, secure);
         System.setProperty("sun.net.httpserver.maxReqTime", "30");
         System.setProperty("sun.net.httpserver.maxRspTime", "30");
         
@@ -100,12 +158,14 @@ public class ChessServe {
         
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
         server.setExecutor(executor);
+        server.createContext("/api/", exchange -> playerApi.handle(exchange));
         
         server.createContext("/", exchange -> {
             try {
                 handleRootRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Internal server error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -113,7 +173,8 @@ public class ChessServe {
             try {
                 handleJoinRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Join error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -121,7 +182,8 @@ public class ChessServe {
             try {
                 handleValidateMoveRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Validation error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -129,7 +191,8 @@ public class ChessServe {
             try {
                 handleSendMoveRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Move error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -137,7 +200,8 @@ public class ChessServe {
             try {
                 handleGetMovesRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Get moves error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -145,7 +209,8 @@ public class ChessServe {
             try {
                 handleGetStateRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Get state error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -153,7 +218,8 @@ public class ChessServe {
             try {
                 handleResetGameRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Reset error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -161,7 +227,8 @@ public class ChessServe {
             try {
                 handleHealthRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Health error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -169,7 +236,8 @@ public class ChessServe {
             try {
                 handleCleanupRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Cleanup error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -177,7 +245,8 @@ public class ChessServe {
             try {
                 handleCreateGameRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Create error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -185,7 +254,8 @@ public class ChessServe {
             try {
                 handleListGamesRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "List games error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -193,7 +263,8 @@ public class ChessServe {
             try {
                 handlePingRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Ping error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -201,7 +272,8 @@ public class ChessServe {
             try {
                 handleSendChatRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Send chat error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -209,7 +281,8 @@ public class ChessServe {
             try {
                 handleResignRequest(exchange);
             } catch (Exception e) {
-                sendError(exchange, 500, "Resign error: " + e.getMessage());
+                e.printStackTrace(System.err);
+                sendError(exchange, 500, "Internal server error");
             }
         });
         
@@ -282,30 +355,34 @@ public class ChessServe {
     }
     
     private static void handleJoinRequest(HttpExchange exchange) throws IOException {
+        if (!authorizeRoom(exchange, false)) return;
         requestCounter.incrementAndGet();
         setCorsHeaders(exchange);
         
         String query = exchange.getRequestURI().getQuery();
         Map<String, String> params = parseQuery(query);
         String gameId = params.get("gameId");
-        String playerId = params.get("playerId");
+        PlayerStore.Player guest = (PlayerStore.Player) exchange.getAttribute("player");
+        String playerId = guest.id();
         
         if (gameId == null || playerId == null) {
             sendResponse(exchange, 400, "Need gameId and playerId", "text/plain");
             return;
         }
         
-        if (gameId.length() > 20 || playerId.length() > 50) {
+        if (gameId.isBlank() || playerId.isBlank() || gameId.length() > 20 || playerId.length() > 50) {
             sendResponse(exchange, 400, "gameId or playerId too long", "text/plain");
             return;
         }
         
-        Game game = GameManager.createOrGetGame(gameId);
+        Game game = GameManager.getGame(gameId);
+        if (game == null) { sendResponse(exchange, 404, "Room not found", "text/plain"); return; }
         String role;
         
         synchronized(game) {
             if (game.whitePlayer == null) {
                 game.whitePlayer = playerId;
+                game.whiteName = guest.username();
                 role = "white";
                 
                 String variantParam = params.get("gameVariant");
@@ -337,11 +414,15 @@ public class ChessServe {
                 game.lastTime = System.currentTimeMillis();
                 
                 System.out.println("Player '" + playerId + "' joined game '" + gameId + "' as WHITE. Variant: " + game.gameVariant + ", Theme: " + game.boardTheme + ", TimeControl: " + game.timeControl);
+            } else if (playerId.equals(game.whitePlayer)) {
+                role = "white";
             } else if (game.blackPlayer == null) {
                 if (playerId.equals(game.whitePlayer)) {
                     playerId = playerId + "_2";
                 }
                 game.blackPlayer = playerId;
+                game.blackName = guest.username();
+                game.startedAt = java.time.Instant.now().toString();
                 role = "black:" + playerId;
                 game.started = true;
                 game.lastTime = System.currentTimeMillis();
@@ -363,28 +444,36 @@ public class ChessServe {
     }
     
     private static void handleCreateGameRequest(HttpExchange exchange) throws IOException {
+        if (!authorizeRoom(exchange, false)) return;
         requestCounter.incrementAndGet();
         setCorsHeaders(exchange);
         
         String query = exchange.getRequestURI().getQuery();
         Map<String, String> params = parseQuery(query);
         String gameId = params.get("gameId");
-        String playerId = params.get("playerId");
+        PlayerStore.Player guest = (PlayerStore.Player) exchange.getAttribute("player");
+        String playerId = guest.id();
         
         if (gameId == null) {
             gameId = generateGameId();
         }
         
-        if (playerId == null) {
+        if (playerId == null || playerId.isBlank()) {
             playerId = "Player_" + System.currentTimeMillis() % 1000;
+        }
+
+        if (gameId.isBlank() || gameId.length() > 20 || playerId.length() > 50) {
+            sendResponse(exchange, 400, "Invalid gameId or playerId", "text/plain");
+            return;
         }
         
         Game game = GameManager.createOrGetGame(gameId);
         
         synchronized(game) {
-            if (game.whitePlayer == null) {
-                game.whitePlayer = playerId;
-            }
+            if (game.whitePlayer != null) { sendResponse(exchange, 409, "Room already exists", "text/plain"); return; }
+            game.whitePlayer = playerId;
+            game.whiteName = guest.username();
+            game.rules.reset();
             game.moves.clear();
             game.chats.clear();
             game.currentTurn = "white";
@@ -399,12 +488,13 @@ public class ChessServe {
             game.cachedStateJson = null;
         }
 
-        String response = "{\"gameId\":\"" + gameId + "\",\"player\":\"" + playerId + "\",\"color\":\"white\"}";
+        String response = "{\"gameId\":\"" + escapeJson(gameId) + "\",\"player\":\"" + escapeJson(playerId) + "\",\"color\":\"white\"}";
         sendResponse(exchange, 200, response, "application/json");
         System.out.println("Created new game: " + gameId + " for player: " + playerId);
     }
     
     private static void handleValidateMoveRequest(HttpExchange exchange) throws IOException {
+        if (!authorizeRoom(exchange, true)) return;
         requestCounter.incrementAndGet();
         setCorsHeaders(exchange);
         
@@ -425,6 +515,7 @@ public class ChessServe {
             return;
         }
         
+        synchronized (game) {
         if (game.ended) {
             sendResponse(exchange, 400, "{\"valid\":false,\"reason\":\"Game ended\"}", "application/json");
             return;
@@ -473,16 +564,30 @@ public class ChessServe {
                 sendResponse(exchange, 400, "{\"valid\":false,\"reason\":\"Cannot move opponent's piece\"}", "application/json");
                 return;
             }
+
+            String destination = game.boardState[toRow][toCol];
+            if ((destination != null && ((playerColor.equals("white") && destination.startsWith("w")) ||
+                (playerColor.equals("black") && destination.startsWith("b")))) ||
+                (fromRow == toRow && fromCol == toCol)) {
+                sendResponse(exchange, 400, "{\"valid\":false,\"reason\":\"Invalid destination\"}", "application/json");
+                return;
+            }
+            if (!game.rules.legal(game.boardState, fromRow, fromCol, toRow, toCol)) {
+                sendResponse(exchange, 400, "{\"valid\":false,\"reason\":\"Illegal chess move\"}", "application/json");
+                return;
+            }
             
         } catch (NumberFormatException e) {
             sendResponse(exchange, 400, "{\"valid\":false,\"reason\":\"Invalid numbers in move\"}", "application/json");
             return;
         }
         
+        }
         sendResponse(exchange, 200, "{\"valid\":true,\"reason\":\"Move is valid\"}", "application/json");
     }
     
     private static void handleSendMoveRequest(HttpExchange exchange) throws IOException {
+        if (!authorizeRoom(exchange, true)) return;
         requestCounter.incrementAndGet();
         setCorsHeaders(exchange);
         
@@ -505,6 +610,10 @@ public class ChessServe {
         
         boolean moveAccepted = false;
         synchronized(game) {
+            if (!game.started) {
+                sendResponse(exchange, 400, "Game has not started", "text/plain");
+                return;
+            }
             if (game.ended) {
                 sendResponse(exchange, 400, "Game ended", "text/plain");
                 return;
@@ -553,12 +662,23 @@ public class ChessServe {
                     sendResponse(exchange, 400, "Cannot move opponent's piece", "text/plain");
                     return;
                 }
+
+                String destination = game.boardState[toRow][toCol];
+                if ((destination != null && ((playerColor.equals("white") && destination.startsWith("w")) ||
+                    (playerColor.equals("black") && destination.startsWith("b")))) ||
+                    (fromRow == toRow && fromCol == toCol)) {
+                    sendResponse(exchange, 400, "Invalid destination", "text/plain");
+                    return;
+                }
                 
-                game.boardState[toRow][toCol] = piece;
-                game.boardState[fromRow][fromCol] = "";
-                
+                String promotion = params.getOrDefault("promotion", "queen");
+                if (!List.of("queen", "rook", "bishop", "knight").contains(promotion) ||
+                    !game.rules.legal(game.boardState, fromRow, fromCol, toRow, toCol)) {
+                    sendResponse(exchange, 400, "Illegal chess move", "text/plain");
+                    return;
+                }
                 long now = System.currentTimeMillis();
-                long timePassed = now - game.lastTime;
+                long timePassed = game.started ? now - game.lastTime : 0;
                 
                 if (game.currentTurn.equals("white")) {
                     game.whiteTime -= timePassed;
@@ -566,7 +686,11 @@ public class ChessServe {
                         game.whiteTime = 0;
                         game.ended = true;
                         game.winner = "black";
+                        game.reason = "timeout";
+                        game.cachedStateJson = null;
                         System.out.println("Time out! Game '" + gameId + "': BLACK wins (white ran out of time)");
+                        sendResponse(exchange, 400, "Game ended on time", "text/plain");
+                        return;
                     }
                 } else {
                     game.blackTime -= timePassed;
@@ -574,12 +698,27 @@ public class ChessServe {
                         game.blackTime = 0;
                         game.ended = true;
                         game.winner = "white";
+                        game.reason = "timeout";
+                        game.cachedStateJson = null;
                         System.out.println("Time out! Game '" + gameId + "': WHITE wins (black ran out of time)");
+                        sendResponse(exchange, 400, "Game ended on time", "text/plain");
+                        return;
                     }
                 }
-                
-                game.moves.add(move);
+
+                game.rules.apply(game.boardState, fromRow, fromCol, toRow, toCol, promotion);
+                boolean promoted = piece.endsWith("pawn") && (toRow == 0 || toRow == 7);
+                game.moves.add(promoted ? move + "," + promotion : move);
                 game.currentTurn = game.currentTurn.equals("white") ? "black" : "white";
+                int nextSide = game.currentTurn.equals("white") ? 0 : 1;
+                if (!game.rules.hasMove(game.boardState, nextSide)) {
+                    game.ended = true;
+                    game.winner = game.rules.check(game.boardState, nextSide) ? playerColor : "draw";
+                    game.reason = game.winner.equals("draw") ? "stalemate" : "checkmate";
+                    try { persistGame(game); } catch (java.sql.SQLException e) {
+                        game.cachedStateJson = null;
+                    }
+                }
                 game.lastTime = now;
                 game.moveVersion++;
                 game.cachedStateJson = null;
@@ -636,6 +775,20 @@ public class ChessServe {
         }
         
         String jsonResponse;
+        synchronized (game) {
+            if (game.started && !game.ended) {
+                long elapsed = System.currentTimeMillis() - game.lastTime;
+                long remaining = game.currentTurn.equals("white") ? game.whiteTime : game.blackTime;
+                if (elapsed >= remaining) {
+                    game.ended = true;
+                    game.winner = game.currentTurn.equals("white") ? "black" : "white";
+                    game.reason = "timeout";
+                    game.cachedStateJson = null;
+                }
+            }
+            try { persistGame(game); } catch (java.sql.SQLException e) {
+                PlayerApi.respond(exchange, 503, "{\"error\":\"Could not save completed game\"}"); return;
+            }
         
         if (game.cachedStateJson != null && 
             (System.currentTimeMillis() - game.cacheTimestamp) < 100) {
@@ -670,9 +823,9 @@ public class ChessServe {
             }
             
             sb.append("{\"white\":\"");
-            sb.append(game.whitePlayer != null ? escapeJson(game.whitePlayer) : "");
+            sb.append(escapeJson(game.whiteName));
             sb.append("\",\"black\":\"");
-            sb.append(game.blackPlayer != null ? escapeJson(game.blackPlayer) : "");
+            sb.append(escapeJson(game.blackName));
             sb.append("\",\"turn\":\"");
             sb.append(game.currentTurn);
             sb.append("\",\"moves\":\"");
@@ -743,6 +896,7 @@ public class ChessServe {
             game.cacheTimestamp = System.currentTimeMillis();
         }
         
+        }
         sendResponse(exchange, 200, jsonResponse, "application/json");
     }
     
@@ -765,27 +919,9 @@ public class ChessServe {
             return;
         }
         
-        synchronized(game) {
-            game.moves.clear();
-            game.chats.clear();
-            game.currentTurn = "white";
-            game.whiteTime = 600000;
-            game.blackTime = 600000;
-            game.lastTime = System.currentTimeMillis();
-            game.ended = false;
-            game.winner = null;
-            game.moveVersion = 0;
-            game.boardState = initializeBoard();
-            game.cachedStateJson = null;
-            
-            game.started = (game.whitePlayer != null && game.blackPlayer != null);
-        }
-
-        String response = "{\"success\":true,\"reason\":\"Game reset successfully\"}";
-        sendResponse(exchange, 200, response, "application/json");
-        System.out.println("Game '" + gameId + "' has been reset");
+        sendResponse(exchange, 403, "Online rooms cannot be reset; create a new room", "text/plain");
     }
-    
+
     private static void handleHealthRequest(HttpExchange exchange) throws IOException {
         setCorsHeaders(exchange);
         
@@ -830,9 +966,9 @@ public class ChessServe {
                 if (!first) sb.append(",");
                 first = false;
                 
-                sb.append("{\"id\":\"").append(gameId).append("\"");
-                sb.append(",\"white\":\"").append(game.whitePlayer != null ? game.whitePlayer : "").append("\"");
-                sb.append(",\"black\":\"").append(game.blackPlayer != null ? game.blackPlayer : "").append("\"");
+                sb.append("{\"id\":\"").append(escapeJson(gameId)).append("\"");
+                sb.append(",\"white\":\"").append(escapeJson(game.whiteName)).append("\"");
+                sb.append(",\"black\":\"").append(escapeJson(game.blackName)).append("\"");
                 sb.append(",\"started\":").append(game.started);
                 sb.append(",\"ended\":").append(game.ended);
                 sb.append(",\"moveCount\":").append(game.moves.size());
@@ -880,6 +1016,7 @@ public class ChessServe {
     }
     
     private static void handleSendChatRequest(HttpExchange exchange) throws IOException {
+        if (!authorizeRoom(exchange, true)) return;
         requestCounter.incrementAndGet();
         setCorsHeaders(exchange);
         
@@ -900,15 +1037,31 @@ public class ChessServe {
             return;
         }
         
-        synchronized(game.chats) {
-            game.chats.add(playerId + ":" + message);
+        if (!playerId.equals(game.whitePlayer) && !playerId.equals(game.blackPlayer)) {
+            sendResponse(exchange, 403, "Not a player in this game", "text/plain");
+            return;
         }
-        game.cachedStateJson = null;
+        if (message.length() > 500) {
+            sendResponse(exchange, 400, "Message too long", "text/plain");
+            return;
+        }
+
+        synchronized (game) {
+            synchronized(game.chats) {
+                if (game.chats.size() >= Game.MAX_CHAT_MESSAGES) {
+                    game.chats.remove(0);
+                }
+                String sender = playerId.equals(game.whitePlayer) ? game.whiteName : game.blackName;
+                game.chats.add(sender + ":" + message);
+            }
+            game.cachedStateJson = null;
+        }
         
         sendResponse(exchange, 200, "OK", "text/plain");
     }
     
     private static void handleResignRequest(HttpExchange exchange) throws IOException {
+        if (!authorizeRoom(exchange, true)) return;
         requestCounter.incrementAndGet();
         setCorsHeaders(exchange);
         
@@ -929,8 +1082,14 @@ public class ChessServe {
         }
         
         synchronized(game) {
+            if (!playerId.equals(game.whitePlayer) && !playerId.equals(game.blackPlayer)) {
+                sendResponse(exchange, 403, "Not a player in this game", "text/plain");
+                return;
+            }
+            if (!game.started) { sendResponse(exchange, 400, "Game has not started", "text/plain"); return; }
             if (!game.ended) {
                 game.ended = true;
+                game.reason = "resignation";
                 if (playerId.equals(game.whitePlayer)) {
                     game.winner = "black";
                 } else if (playerId.equals(game.blackPlayer)) {
@@ -938,6 +1097,9 @@ public class ChessServe {
                 }
                 game.cachedStateJson = null;
                 System.out.println("Player '" + playerId + "' resigned in game '" + gameId + "'");
+            }
+            try { persistGame(game); } catch (java.sql.SQLException e) {
+                PlayerApi.respond(exchange, 503, "{\"error\":\"Could not save completed game\"}"); return;
             }
         }
 
@@ -966,15 +1128,13 @@ public class ChessServe {
     }
     
     private static void setCorsHeaders(HttpExchange exchange) {
-        exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
-        exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-        exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type");
-        exchange.getResponseHeaders().set("Access-Control-Max-Age", "3600");
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
     }
     
     private static void sendResponse(HttpExchange exchange, int statusCode, String response, String contentType) throws IOException {
         exchange.getResponseHeaders().set("Content-Type", contentType);
-        byte[] responseBytes = response.getBytes("UTF-8");
+        byte[] responseBytes = response.getBytes(StandardCharsets.UTF_8);
         exchange.sendResponseHeaders(statusCode, responseBytes.length);
         try (OutputStream os = exchange.getResponseBody()) {
             os.write(responseBytes);
@@ -987,11 +1147,23 @@ public class ChessServe {
     
     private static String escapeJson(String input) {
         if (input == null) return "";
-        return input.replace("\\", "\\\\")
-                   .replace("\"", "\\\"")
-                   .replace("\n", "\\n")
-                   .replace("\r", "\\r")
-                   .replace("\t", "\\t");
+        StringBuilder escaped = new StringBuilder(input.length() + 16);
+        for (int i = 0; i < input.length(); i++) {
+            char ch = input.charAt(i);
+            switch (ch) {
+                case '"': escaped.append("\\\""); break;
+                case '\\': escaped.append("\\\\"); break;
+                case '\b': escaped.append("\\b"); break;
+                case '\f': escaped.append("\\f"); break;
+                case '\n': escaped.append("\\n"); break;
+                case '\r': escaped.append("\\r"); break;
+                case '\t': escaped.append("\\t"); break;
+                default:
+                    if (ch < 0x20) escaped.append(String.format("\\u%04x", (int) ch));
+                    else escaped.append(ch);
+            }
+        }
+        return escaped.toString();
     }
     
     private static String generateGameId() {
